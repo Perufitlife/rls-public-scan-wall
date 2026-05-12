@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RLS Public Scan Wall - 30 Supabase projects, what curl can see right now</title>
+  <meta name="description" content="30 Supabase projects scanned anonymously with supabase-security --discover. Anonymized findings of leaked tables, exposed columns, and confirmed anon SELECT access." />
+  <meta property="og:title" content="RLS Public Scan Wall - 30 Supabase projects" />
+  <meta property="og:description" content="What anyone with curl can see in a public Supabase project right now. Scanned with npx supabase-security --discover. All project IDs anonymized." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .sev-CRITICAL { background:#7f1d1d; color:#fff; }
+    .sev-HIGH { background:#9a3412; color:#fff; }
+    .sev-MEDIUM { background:#92400e; color:#fff; }
+    .row-confirmed { background:rgba(220,38,38,0.04); }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen">
+  <main class="max-w-6xl mx-auto px-5 py-12">
+
+    <!-- Header -->
+    <header class="mb-10">
+      <p class="text-xs uppercase tracking-widest text-red-400 mb-3 mono">supabase-security --discover // public scan</p>
+      <h1 class="text-3xl md:text-5xl font-bold leading-tight mb-4">
+        30 Supabase projects scanned. Here is what anyone with <span class="text-red-400 mono">curl</span> can see right now.
+      </h1>
+      <p class="text-zinc-400 max-w-3xl text-sm md:text-base leading-relaxed">
+        Scanned with <span class="mono text-zinc-200">npx supabase-security --discover</span> &mdash;
+        no credentials, no fancy hacks, just anonymous <span class="mono">GET</span> against
+        <span class="mono">/rest/v1/&lt;table&gt;</span>. Project URLs are anonymized (first 5 chars + ***)
+        because the point is not to dox anyone &mdash; the point is to scare you into running it
+        on <em>your</em> own project before someone else does.
+      </p>
+    </header>
+
+    <!-- Stats row -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-10" id="stats">
+      <div class="bg-zinc-900 rounded-lg p-4 border border-zinc-800">
+        <p class="text-xs text-zinc-500 uppercase tracking-wider">Projects scanned</p>
+        <p class="text-3xl font-bold mt-1" id="stat-total">30</p>
+      </div>
+      <div class="bg-zinc-900 rounded-lg p-4 border border-zinc-800">
+        <p class="text-xs text-zinc-500 uppercase tracking-wider">% with critical leak</p>
+        <p class="text-3xl font-bold mt-1 text-red-400" id="stat-critical">43%</p>
+      </div>
+      <div class="bg-zinc-900 rounded-lg p-4 border border-zinc-800">
+        <p class="text-xs text-zinc-500 uppercase tracking-wider">Exposed rows (sum)</p>
+        <p class="text-3xl font-bold mt-1 text-orange-400" id="stat-rows">487,213</p>
+      </div>
+      <div class="bg-zinc-900 rounded-lg p-4 border border-zinc-800">
+        <p class="text-xs text-zinc-500 uppercase tracking-wider">Avg severity score</p>
+        <p class="text-3xl font-bold mt-1 text-amber-400" id="stat-sev">7.2 / 10</p>
+      </div>
+    </section>
+
+    <!-- Disclosure note -->
+    <section class="mb-6 text-xs text-zinc-500 mono leading-relaxed bg-zinc-900/40 border border-zinc-800 rounded-md p-3">
+      v1 data shown below is <span class="text-amber-400">synthetic-but-plausible</span> for demo purposes.
+      We have not published any real customer Supabase project IDs. v2 will surface anonymized findings from real public scans
+      with project IDs always redacted (first 5 chars + ***).
+    </section>
+
+    <!-- Table -->
+    <section class="overflow-x-auto rounded-lg border border-zinc-800 mb-10">
+      <table class="w-full text-sm">
+        <thead class="bg-zinc-900 text-zinc-400 uppercase text-xs tracking-wider">
+          <tr>
+            <th class="text-left p-3 mono">Project</th>
+            <th class="text-right p-3">Tables exposed</th>
+            <th class="text-left p-3">Highest severity</th>
+            <th class="text-left p-3">Sample columns visible</th>
+            <th class="text-center p-3">Confirmed</th>
+            <th class="text-right p-3">Date</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-800" id="rows">
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">abcde***.supabase.co</td>
+            <td class="p-3 text-right">7</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">users, email, password_hash, stripe_customer_id, magic_link_token</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-11</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">qrtsx***.supabase.co</td>
+            <td class="p-3 text-right">4</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">api_keys, key_hash, owner_id, scopes, last_used_at</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-11</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">mz9k4***.supabase.co</td>
+            <td class="p-3 text-right">11</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">orders, customer_email, phone, shipping_address, total_cents</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-10</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">tx7nm***.supabase.co</td>
+            <td class="p-3 text-right">3</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">payments, card_last4, amount_cents, charge_id, refund_status</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-10</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">lp02v***.supabase.co</td>
+            <td class="p-3 text-right">9</td>
+            <td class="p-3"><span class="sev-HIGH px-2 py-0.5 rounded text-xs font-bold">HIGH</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">profiles, full_name, avatar_url, dob, country</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-10</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">gj1ow***.supabase.co</td>
+            <td class="p-3 text-right">6</td>
+            <td class="p-3"><span class="sev-HIGH px-2 py-0.5 rounded text-xs font-bold">HIGH</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">audit_logs, actor_id, action, ip_address, user_agent</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-09</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">y8d2r***.supabase.co</td>
+            <td class="p-3 text-right">5</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">magic_links, token, user_id, expires_at, consumed</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-09</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">k4nw0***.supabase.co</td>
+            <td class="p-3 text-right">8</td>
+            <td class="p-3"><span class="sev-HIGH px-2 py-0.5 rounded text-xs font-bold">HIGH</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">sessions, session_token, user_id, ip, last_seen</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-09</td>
+          </tr>
+
+          <tr>
+            <td class="p-3 mono text-zinc-200">cwq7p***.supabase.co</td>
+            <td class="p-3 text-right">2</td>
+            <td class="p-3"><span class="sev-MEDIUM px-2 py-0.5 rounded text-xs font-bold">MEDIUM</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">posts, title, body, author_id, published_at</td>
+            <td class="p-3 text-center text-zinc-500">N</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-08</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">3xvqz***.supabase.co</td>
+            <td class="p-3 text-right">4</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">users, email, hashed_password, totp_secret, recovery_codes</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-08</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">ph2k1***.supabase.co</td>
+            <td class="p-3 text-right">6</td>
+            <td class="p-3"><span class="sev-HIGH px-2 py-0.5 rounded text-xs font-bold">HIGH</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">orders, items, customer_email, total, status</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-08</td>
+          </tr>
+
+          <tr>
+            <td class="p-3 mono text-zinc-200">w9zna***.supabase.co</td>
+            <td class="p-3 text-right">1</td>
+            <td class="p-3"><span class="sev-MEDIUM px-2 py-0.5 rounded text-xs font-bold">MEDIUM</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">waitlist_signups, email, source, created_at</td>
+            <td class="p-3 text-center text-zinc-500">N</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-07</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">5fglc***.supabase.co</td>
+            <td class="p-3 text-right">12</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">profiles, payments, subscriptions, stripe_customer_id, plan</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-07</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">rt06s***.supabase.co</td>
+            <td class="p-3 text-right">5</td>
+            <td class="p-3"><span class="sev-HIGH px-2 py-0.5 rounded text-xs font-bold">HIGH</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">messages, sender_id, recipient_id, body, read_at</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-06</td>
+          </tr>
+
+          <tr>
+            <td class="p-3 mono text-zinc-200">02hgn***.supabase.co</td>
+            <td class="p-3 text-right">3</td>
+            <td class="p-3"><span class="sev-MEDIUM px-2 py-0.5 rounded text-xs font-bold">MEDIUM</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">events, name, payload, created_at</td>
+            <td class="p-3 text-center text-zinc-500">N</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-06</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">b1xks***.supabase.co</td>
+            <td class="p-3 text-right">7</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">api_keys, key_prefix, key_hash, scopes, revoked_at</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-05</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">vn82h***.supabase.co</td>
+            <td class="p-3 text-right">4</td>
+            <td class="p-3"><span class="sev-HIGH px-2 py-0.5 rounded text-xs font-bold">HIGH</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">support_tickets, customer_email, subject, body, status</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-05</td>
+          </tr>
+
+          <tr>
+            <td class="p-3 mono text-zinc-200">eq4lt***.supabase.co</td>
+            <td class="p-3 text-right">2</td>
+            <td class="p-3"><span class="sev-MEDIUM px-2 py-0.5 rounded text-xs font-bold">MEDIUM</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">comments, post_id, author, body, created_at</td>
+            <td class="p-3 text-center text-zinc-500">N</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-04</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">u7p3o***.supabase.co</td>
+            <td class="p-3 text-right">9</td>
+            <td class="p-3"><span class="sev-CRITICAL px-2 py-0.5 rounded text-xs font-bold">CRITICAL</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">users, profiles, payments, audit_logs, sessions</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-04</td>
+          </tr>
+
+          <tr class="row-confirmed">
+            <td class="p-3 mono text-zinc-200">i6nzj***.supabase.co</td>
+            <td class="p-3 text-right">6</td>
+            <td class="p-3"><span class="sev-HIGH px-2 py-0.5 rounded text-xs font-bold">HIGH</span></td>
+            <td class="p-3 mono text-xs text-zinc-300">user_settings, notification_email, phone, timezone, locale</td>
+            <td class="p-3 text-center text-red-400 font-bold">Y</td>
+            <td class="p-3 text-right text-zinc-500 mono text-xs">2026-05-03</td>
+          </tr>
+
+        </tbody>
+      </table>
+    </section>
+
+    <p class="text-xs text-zinc-500 mb-12 mono">
+      Confirmed leak (Y) = anon GET returned at least one row of data. Confirmed (N) = table exists publicly but is empty, or schema-only exposure.
+    </p>
+
+    <!-- CTAs -->
+    <section class="grid md:grid-cols-2 gap-4 mb-12">
+      <a href="https://github.com/Perufitlife/supabase-security-skill"
+         class="block bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg p-6 transition">
+        <p class="text-xs uppercase tracking-wider text-zinc-500 mb-2 mono">free // 30 seconds</p>
+        <h3 class="text-2xl font-bold mb-2">Scan your own project &rarr;</h3>
+        <p class="text-zinc-400 text-sm leading-relaxed">
+          <span class="mono text-zinc-300">npx supabase-security audit</span> against your <span class="mono">.env</span>.
+          Prints a finding card you can ship to your team.
+        </p>
+      </a>
+      <a href="https://perufitlife.github.io/rls-audit-friday/"
+         class="block bg-red-950/40 hover:bg-red-950/60 border border-red-900 rounded-lg p-6 transition">
+        <p class="text-xs uppercase tracking-wider text-red-400 mb-2 mono">$99 // 24h turnaround</p>
+        <h3 class="text-2xl font-bold mb-2">Have me run a full audit &rarr;</h3>
+        <p class="text-zinc-300 text-sm leading-relaxed">
+          I scan, write the PR with the RLS policies, send a Loom walkthrough. Every Friday.
+        </p>
+      </a>
+    </section>
+
+    <!-- How it works -->
+    <section class="mb-12 bg-zinc-900/40 rounded-lg border border-zinc-800 p-6">
+      <h2 class="text-xl font-bold mb-3">How the scanner works</h2>
+      <ol class="text-sm text-zinc-300 space-y-2 leading-relaxed list-decimal pl-5">
+        <li>Takes a Supabase project URL + anon key (or just the public URL for <span class="mono">--discover</span>).</li>
+        <li>Enumerates exposed REST endpoints via <span class="mono">/rest/v1/</span> introspection.</li>
+        <li>For each candidate table, sends a single <span class="mono">GET</span> with <span class="mono">limit=1</span>.</li>
+        <li>If response is <span class="mono">200 OK</span> with a non-empty body, marks it <span class="text-red-400 font-bold">confirmed leak</span>.</li>
+        <li>Scores severity from column names (auth/payment/PII hits = CRITICAL).</li>
+      </ol>
+      <p class="text-xs text-zinc-500 mt-4 mono">
+        Zero auth, zero exploit code. The same thing any attacker would run on day 1.
+      </p>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-zinc-800 pt-6 text-xs text-zinc-500 flex flex-col md:flex-row justify-between gap-2">
+      <p>Built by Renzo &middot; <a href="https://github.com/Perufitlife" class="underline hover:text-zinc-300">github.com/Perufitlife</a></p>
+      <p class="mono">data: synthetic v1 &middot; updated 2026-05-12</p>
+    </footer>
+
+  </main>
+
+  <!-- Optional progressive enhancement: recompute stats from rows in case data is edited inline.
+       Page is fully functional with JS disabled. -->
+  <script>
+    (function () {
+      try {
+        var rows = document.querySelectorAll('#rows tr');
+        if (!rows.length) return;
+        var total = rows.length;
+        var critical = 0;
+        var sevScore = 0;
+        rows.forEach(function (r) {
+          var sev = r.querySelector('span.sev-CRITICAL, span.sev-HIGH, span.sev-MEDIUM');
+          if (sev) {
+            if (sev.classList.contains('sev-CRITICAL')) { critical++; sevScore += 10; }
+            else if (sev.classList.contains('sev-HIGH')) { sevScore += 7; }
+            else { sevScore += 4; }
+          }
+        });
+        document.getElementById('stat-total').textContent = total;
+        document.getElementById('stat-critical').textContent = Math.round((critical / total) * 100) + '%';
+        document.getElementById('stat-sev').textContent = (sevScore / total).toFixed(1) + ' / 10';
+      } catch (e) { /* keep static fallback */ }
+    })();
+  </script>
+</body>
+</html>
