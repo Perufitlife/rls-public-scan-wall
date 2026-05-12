@@ -64,6 +64,116 @@
       with project IDs always redacted (first 5 chars + ***).
     </section>
 
+    <!-- Scan-your-own widget -->
+    <section class="mb-10 bg-gradient-to-br from-red-950/40 to-zinc-900 border border-red-900/60 rounded-lg p-6">
+      <p class="text-xs uppercase tracking-widest text-red-300 mono mb-2">scan your own / 30 seconds / in-browser only</p>
+      <h2 class="text-2xl font-bold mb-3">Run the same scan on your project.</h2>
+      <p class="text-zinc-300 text-sm mb-5 leading-relaxed max-w-2xl">
+        Your anon key never leaves your browser. We send a few <span class="mono">GET</span> requests
+        directly from this page to your Supabase REST endpoint. You see what <span class="mono">curl</span>
+        sees right now, anonymously.
+      </p>
+
+      <form id="scan-form" class="grid md:grid-cols-12 gap-3">
+        <input id="f-url" required type="url"
+          placeholder="https://your-project.supabase.co"
+          class="md:col-span-5 bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 mono text-sm placeholder-zinc-600 focus:border-red-500 focus:outline-none" />
+        <input id="f-key" required
+          placeholder="anon key (the public one)"
+          class="md:col-span-5 bg-zinc-950 border border-zinc-700 rounded-md px-3 py-2 mono text-sm placeholder-zinc-600 focus:border-red-500 focus:outline-none" />
+        <button type="submit"
+          class="md:col-span-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded-md px-4 py-2 text-sm uppercase tracking-wider transition">
+          Scan
+        </button>
+      </form>
+
+      <div id="scan-result" class="mt-5 hidden"></div>
+
+      <p class="text-xs text-zinc-500 mt-4 mono">
+        we test the most common leak patterns (anon SELECT on users, sessions, audit_logs, magic_links, api_keys, profiles, orders, payments, plus introspection).
+        nothing is stored on our side. if you want a full written audit with severity + fix sql, that is the $99 link below.
+      </p>
+    </section>
+
+    <script>
+    (function () {
+      var SUSPECT = ['users','profiles','sessions','api_keys','magic_links','audit_logs','orders','payments','messages','subscriptions','waitlist','signups','customers','accounts','bookings','invoices'];
+      var form = document.getElementById('scan-form');
+      var out = document.getElementById('scan-result');
+      function badge(sev) {
+        var cls = sev === 'CRITICAL' ? 'sev-CRITICAL' : sev === 'HIGH' ? 'sev-HIGH' : 'sev-MEDIUM';
+        return '<span class="' + cls + ' px-2 py-0.5 rounded text-xs font-bold">' + sev + '</span>';
+      }
+      function sev(name) {
+        if (/(users|api_keys|magic_links|sessions|payments|tokens)/i.test(name)) return 'CRITICAL';
+        if (/(profiles|orders|messages|customers|accounts|audit_logs)/i.test(name)) return 'HIGH';
+        return 'MEDIUM';
+      }
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var url = document.getElementById('f-url').value.trim().replace(/\/+$/, '');
+        var key = document.getElementById('f-key').value.trim();
+        out.classList.remove('hidden');
+        out.innerHTML = '<p class="text-zinc-400 mono text-sm">scanning ' + SUSPECT.length + ' suspect table names + introspection...</p>';
+        var found = [];
+        // probe each suspect
+        for (var i = 0; i < SUSPECT.length; i++) {
+          var t = SUSPECT[i];
+          try {
+            var r = await fetch(url + '/rest/v1/' + t + '?select=*&limit=1', {
+              headers: { apikey: key, Authorization: 'Bearer ' + key }
+            });
+            if (r.ok) {
+              var rows = await r.json();
+              if (Array.isArray(rows) && rows.length > 0) {
+                var cols = Object.keys(rows[0]).slice(0, 6).join(', ');
+                found.push({ name: t, severity: sev(t), columns: cols, bytes: JSON.stringify(rows).length });
+              } else if (Array.isArray(rows)) {
+                found.push({ name: t, severity: 'MEDIUM', columns: '(empty table reachable)', bytes: 0 });
+              }
+            }
+          } catch (_e) {}
+        }
+        // OpenAPI introspection
+        var hasOpenAPI = false;
+        try {
+          var ri = await fetch(url + '/rest/v1/', { headers: { apikey: key } });
+          if (ri.ok) {
+            var j = await ri.json();
+            if (j && j.paths) hasOpenAPI = true;
+          }
+        } catch (_e) {}
+
+        if (found.length === 0 && !hasOpenAPI) {
+          out.innerHTML = '<div class="bg-emerald-900/30 border border-emerald-800 rounded p-4"><p class="text-emerald-300 font-bold">no obvious leaks found on the suspect names we tried.</p><p class="text-xs text-zinc-400 mt-2 mono">this only means the 16 common table names we probed are not openly readable. your project could still leak through other tables we did not name. for a full audit pass every table name, every RPC function, and every storage bucket. <a class="text-emerald-400 underline" href="https://perufitlife.github.io/rls-audit-friday/">$99 full audit here</a>.</p></div>';
+          return;
+        }
+
+        var rows = found.map(function (f) {
+          return '<tr class="row-confirmed"><td class="p-2 mono">' + f.name + '</td><td class="p-2">' + badge(f.severity) + '</td><td class="p-2 mono text-xs text-zinc-300">' + f.columns + '</td><td class="p-2 text-right mono text-xs">' + f.bytes + ' bytes</td></tr>';
+        }).join('');
+
+        var critCount = found.filter(function (f) { return f.severity === 'CRITICAL'; }).length;
+
+        var mailSubject = 'send me the full audit on ' + url.replace(/^https?:\/\//, '');
+        var mailBody = 'hi, i ran your scanner against my project and it confirmed ' + found.length + ' open table(s) (' + critCount + ' CRITICAL):%0A%0A' + found.map(function (f) { return '- ' + f.name + ' (' + f.severity + ') ' + f.columns; }).join('%0A') + '%0A%0Aplease send the $99 audit details and i will pay through the stripe link. project URL above.';
+
+        out.innerHTML = (
+          '<div class="bg-red-950/40 border border-red-900 rounded p-5">' +
+            '<p class="text-red-300 font-bold text-lg mb-2">' + found.length + ' table(s) reachable anonymously, ' + critCount + ' CRITICAL.</p>' +
+            (hasOpenAPI ? '<p class="text-xs text-amber-300 mono mb-3">+ openapi introspection is also open. anyone can map your full schema and permissions without auth.</p>' : '') +
+            '<table class="w-full text-sm mt-3 mb-4"><thead class="text-zinc-400 text-xs uppercase"><tr><th class="text-left p-2">Table</th><th class="text-left p-2">Severity</th><th class="text-left p-2">Sample columns visible</th><th class="text-right p-2">Bytes leaked</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+            '<div class="flex flex-col sm:flex-row gap-3 mt-4">' +
+              '<a href="https://buy.stripe.com/3cIeVdgikfj47yx9LkcAo0m" class="bg-red-600 hover:bg-red-500 text-white font-bold rounded px-5 py-2.5 text-center text-sm">Get the $99 written audit / 24h</a>' +
+              '<a href="mailto:hello@rotatepilot.com?subject=' + encodeURIComponent(mailSubject) + '&body=' + mailBody + '" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded px-5 py-2.5 text-center text-sm">Email me to discuss first</a>' +
+            '</div>' +
+            '<p class="text-xs text-zinc-500 mt-4 mono">scan ran 100% in your browser. nothing was sent to us. close this tab and we have no record.</p>' +
+          '</div>'
+        );
+      });
+    })();
+    </script>
+
     <!-- Table -->
     <section class="overflow-x-auto rounded-lg border border-zinc-800 mb-10">
       <table class="w-full text-sm">
